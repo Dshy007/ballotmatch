@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BallotMatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000000;
+    --glass:rgba(255,255,255,.06);
+    --glass2:rgba(255,255,255,.095);
+    --stroke:rgba(255,255,255,.17);
+    --stroke-soft:rgba(255,255,255,.09);
+    --txt:#f0eee8; --dim:#9b98a6; --dim2:#615e6e;
+    --gold:#e8c15a; --blue:#5b8cff; --purple:#8f6cf0;
+    --red:#ff7a6b; --green:#5fd39a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif; color:var(--txt);
+    overflow-x:hidden; min-height:100vh; position:relative;
+    /* tuxedo black — satin vignette, true black edges */
+    background:radial-gradient(1100px 700px at 50% 28%, #0e0e10 0%, #060607 45%, #000 100%);
+  }
+  /* ---- satin sheen + champagne accents on black ---- */
+  .orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.22;pointer-events:none;z-index:0}
+  .orb.a{width:460px;height:460px;background:radial-gradient(circle,#8a6a1f,transparent 65%);top:-160px;right:-140px;animation:drift1 30s ease-in-out infinite alternate}
+  .orb.b{width:400px;height:400px;background:radial-gradient(circle,#3c3c46,transparent 65%);bottom:-140px;left:-150px;animation:drift2 36s ease-in-out infinite alternate}
+  .orb.c{width:300px;height:300px;background:radial-gradient(circle,#5a4712,transparent 65%);top:48%;left:62%;opacity:.16;animation:drift3 42s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(-60px,80px) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(70px,-60px) scale(1.1)}}
+  @keyframes drift3{to{transform:translate(-80px,-70px) scale(.9)}}
+
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;padding:0 20px;z-index:1}
+  .screen{display:none;flex:1;flex-direction:column;animation:rise .5s ease}
+  .screen.active{display:flex}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .serif{font-family:'Fraunces',Georgia,serif}
+
+  /* ---- glass primitives ---- */
+  .glass{
+    background:var(--glass);
+    backdrop-filter:blur(26px) saturate(1.5); -webkit-backdrop-filter:blur(26px) saturate(1.5);
+    border:1px solid var(--stroke);
+    border-radius:22px;
+    box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+
+  /* ================= COVER (one job: start) ================= */
+  .cover{justify-content:center;align-items:center;text-align:center;min-height:100vh;padding-bottom:6vh}
+  .mark{
+    position:relative;width:150px;height:150px;margin-bottom:40px;
+  }
+  .mark .ring{
+    position:absolute;border-radius:50%;
+    background:var(--glass); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--stroke);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 16px 40px rgba(0,0,0,.4);
+  }
+  .mark .r1{inset:0;border-color:rgba(255,255,255,.1);animation:float1 7s ease-in-out infinite}
+  .mark .r2{inset:22px;background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.12);animation:float1 7s ease-in-out infinite .4s}
+  .mark .r3{inset:44px;background:rgba(232,193,90,.09);border-color:rgba(232,193,90,.55);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 24px rgba(232,193,90,.15), inset 0 1px 0 rgba(255,255,255,.18);
+    animation:float1 7s ease-in-out infinite .8s}
+  @keyframes float1{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .wordmark{
+    font-family:'Fraunces',serif;font-weight:900;font-size:54px;letter-spacing:-2px;line-height:1;
+    color:#f6f1e5;
+  }
+  .wordmark .dot{color:var(--gold)}
+  .oneliner{margin-top:16px;font-size:14.5px;color:var(--dim);font-weight:500;line-height:1.6;max-width:280px}
+  .cta{
+    margin-top:42px;width:100%;max-width:300px;padding:19px;border-radius:99px;cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:15px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;
+    color:#181204;border:1px solid rgba(255,255,255,.35);
+    background:linear-gradient(160deg,#f4d47c,#e8c15a 55%,#caa03e);
+    box-shadow:0 8px 24px rgba(232,193,90,.2), inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .15s ease;
+  }
+  .cta:active{transform:scale(.96)}
+  .cta.glassbtn{
+    background:var(--glass2);color:var(--txt);border:1px solid var(--stroke);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16);
+    font-weight:700;letter-spacing:1.2px;
+  }
+  .microline{margin-top:26px;font-size:10px;font-weight:600;letter-spacing:2.2px;text-transform:uppercase;color:var(--dim2)}
+
+  /* ================= SWIPE ================= */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 2px 12px}
+  .topbar .brand{font-family:'Fraunces',serif;font-weight:900;font-size:19px;letter-spacing:-.5px}
+  .topbar .brand span{color:var(--gold)}
+  .counter{font-size:10.5px;color:var(--dim);font-weight:700;letter-spacing:2px}
+  .ptrack{height:4px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-bottom:16px;backdrop-filter:blur(6px)}
+  .pfill{height:100%;width:0%;background:var(--gold);transition:width .35s ease;border-radius:99px}
+  .deck{position:relative;flex:1;min-height:520px;margin-bottom:8px}
+  .qcard{
+    position:absolute;inset:0;border-radius:26px;padding:26px 24px 20px;
+    background:linear-gradient(165deg,rgba(32,32,38,.88),rgba(19,19,23,.86) 60%);
+    backdrop-filter:blur(24px) saturate(1.3); -webkit-backdrop-filter:blur(24px) saturate(1.3);
+    border:1px solid var(--stroke);
+    box-shadow:0 28px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.16);
+    display:flex;flex-direction:column; cursor:grab; user-select:none; touch-action:none; will-change:transform;
+  }
+  .qcard.dragging{cursor:grabbing;transition:none}
+  .qcard.snap{transition:transform .3s ease}
+  .filehead{display:flex;justify-content:space-between;align-items:center}
+  .fileno{font-size:10px;font-weight:800;letter-spacing:2.4px;color:var(--dim2);text-transform:uppercase}
+  .filecat{
+    font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--gold);text-transform:uppercase;
+    padding:5px 11px;border-radius:99px;background:rgba(232,193,90,.12);border:1px solid rgba(232,193,90,.35);
+    backdrop-filter:blur(8px);
+  }
+  .dyk{margin-top:20px}
+  .dyk .lbl{font-size:10px;font-weight:800;letter-spacing:2.6px;color:var(--dim2);text-transform:uppercase}
+  .dyk .fact{font-family:'Fraunces',serif;font-weight:600;font-size:16.5px;line-height:1.45;margin-top:9px;color:#fbf9f4;letter-spacing:-.2px}
+  .dyk .fact b{color:#f0ca66;font-weight:700}
+  .srcrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+  .srclink{
+    display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+    font-size:10.5px;font-weight:700;letter-spacing:.6px;color:#cfcad8;
+    padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.16);
+  }
+  .srclink:active{background:rgba(255,255,255,.14)}
+  .srclink .arr{color:var(--gold);font-size:11px}
+  .qdiv{height:1px;background:linear-gradient(90deg,transparent,var(--stroke),transparent);margin:18px 0 13px}
+  .ask .lbl{font-size:10px;font-weight:800;letter-spacing:2.6px;color:var(--dim2);text-transform:uppercase}
+  .ask .stmt{font-size:16.5px;font-weight:800;line-height:1.4;margin-top:8px;letter-spacing:-.3px;color:#fff}
+  .cardfoot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:12px;font-size:9.5px;font-weight:700;letter-spacing:1.6px;color:var(--dim2);text-transform:uppercase}
+  .stamp{
+    position:absolute;top:66px;font-family:'Fraunces',serif;font-size:28px;font-weight:900;letter-spacing:3px;
+    padding:7px 18px;border-radius:14px;border:2px solid;opacity:0;text-transform:uppercase;
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .stamp.yes{left:16px;color:var(--green);border-color:rgba(95,211,154,.7);background:rgba(15,25,20,.7);transform:rotate(-12deg)}
+  .stamp.no{right:16px;color:var(--red);border-color:rgba(255,122,107,.7);background:rgba(28,16,14,.7);transform:rotate(12deg)}
+  .controls{display:flex;justify-content:center;align-items:center;gap:22px;padding:14px 0 8px}
+  .ctl{
+    width:64px;height:64px;border-radius:50%;cursor:pointer;font-size:24px;
+    background:var(--glass2);border:1px solid var(--stroke);color:var(--txt);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 10px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16);
+    display:flex;align-items:center;justify-content:center;transition:transform .12s ease, box-shadow .2s;
+  }
+  .ctl:active{transform:scale(.86)}
+  .ctl.no{color:var(--red)} .ctl.no:hover{box-shadow:0 0 26px rgba(255,122,107,.4)}
+  .ctl.skip{width:48px;height:48px;font-size:16px;color:var(--dim)}
+  .ctl.yes{color:var(--green)} .ctl.yes:hover{box-shadow:0 0 26px rgba(95,211,154,.4)}
+  .ctl-labels{display:flex;justify-content:center;gap:30px;font-size:9.5px;color:var(--dim2);font-weight:700;letter-spacing:1.6px;padding-bottom:26px}
+
+  /* ================= RESULTS ================= */
+  .r-head{margin-top:36px;text-align:center}
+  .r-head h2{
+    font-family:'Fraunces',serif;font-weight:900;font-size:36px;letter-spacing:-1px;line-height:1.1;
+    background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.5));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .r-head h2 .gold{
+    background:linear-gradient(180deg,#f4d47c,rgba(232,193,90,.45));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 14px rgba(232,193,90,.4));
+  }
+  .r-head .sub{color:var(--dim);font-size:13.5px;margin-top:10px;line-height:1.55}
+  .r-head .precinct{margin-top:12px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dim2)}
+  .race{margin-top:16px;padding:20px}
+  .race-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .race-name{font-size:10.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+  .badge{font-size:9px;font-weight:800;letter-spacing:1px;padding:4px 9px;border-radius:99px;text-transform:uppercase;white-space:nowrap;backdrop-filter:blur(8px)}
+  .badge.pend{color:#e3b34c;background:rgba(227,179,76,.1);border:1px solid rgba(227,179,76,.35)}
+  .badge.ballot{color:#8fb4e8;background:rgba(143,180,232,.1);border:1px solid rgba(143,180,232,.35)}
+  .mrow{display:flex;align-items:center;gap:14px;margin-top:16px}
+  .mono{
+    width:52px;height:52px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-weight:900;font-size:17px;color:var(--gold);
+    background:rgba(232,193,90,.1);border:1px solid rgba(232,193,90,.4);
+    backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .mname{font-family:'Fraunces',serif;font-size:19px;font-weight:700;letter-spacing:-.3px}
+  .mparty{font-size:11.5px;color:var(--dim);font-weight:600;margin-top:2px;line-height:1.4}
+  .mpct{margin-left:auto;text-align:right;flex-shrink:0}
+  .mpct .n{font-family:'Fraunces',serif;font-size:27px;font-weight:900;color:#f0ca66}
+  .mpct .l{font-size:8.5px;color:var(--dim2);font-weight:800;letter-spacing:1.6px}
+  .mbar{height:6px;background:rgba(255,255,255,.08);border-radius:99px;margin-top:14px;overflow:hidden}
+  .mbar .fill{height:100%;border-radius:99px;background:var(--gold)}
+  .whybtn{
+    margin-top:14px;width:100%;padding:12px;border-radius:99px;border:1px solid var(--stroke-soft);
+    background:rgba(255,255,255,.05);color:#c9c6d2;font-family:'Inter',sans-serif;font-size:11px;font-weight:800;
+    letter-spacing:1.4px;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(8px);
+  }
+  .why{display:none;margin-top:14px;border-top:1px solid var(--stroke-soft);padding-top:14px}
+  .why.open{display:block}
+  .wi{display:flex;gap:10px;font-size:13px;line-height:1.55;margin-bottom:10px;color:#d4d1da}
+  .wi .ico{flex-shrink:0}
+  .wi b{color:#fff}
+  .wnote{font-size:11.5px;color:var(--dim2);line-height:1.5;margin-top:8px}
+  .tag{font-size:8.5px;font-weight:800;letter-spacing:.8px;padding:2px 7px;border-radius:99px;vertical-align:1px}
+  .tag.doc{color:var(--green);background:rgba(95,211,154,.1);border:1px solid rgba(95,211,154,.4)}
+  .tag.lean{color:#b8a1f2;background:rgba(143,108,240,.12);border:1px solid rgba(143,108,240,.4)}
+  .lowinfo{font-size:12.5px;color:var(--dim);line-height:1.6;margin-top:12px;font-style:italic}
+  .src{display:flex;gap:12px;padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.07);align-items:flex-start}
+  .src:last-child{border-bottom:none}
+  .src .mark2{flex-shrink:0;width:30px;height:30px;border:1px solid var(--stroke-soft);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;background:rgba(255,255,255,.05)}
+  .src .s-name{font-size:13px;font-weight:700}
+  .src .s-why{font-size:12px;color:var(--dim);line-height:1.5;margin-top:2px}
+  .foot{padding:28px 0 44px}
+  .toast{
+    position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);z-index:1000;
+    background:rgba(232,193,90,.95);color:#181204;font-weight:800;font-size:12.5px;padding:11px 20px;border-radius:99px;
+    opacity:0;transition:all .35s ease;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(10px);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+<div class="app">
+
+  <!-- ============ COVER — one job ============ -->
+  <section class="screen active cover" id="scr-intro">
+    <div class="mark">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#eec96a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12.5h16l1.5 6a1 1 0 0 1-1 1.5h-17a1 1 0 0 1-1-1.5z"/>
+          <path d="M9 12.5v-2h6v2"/>
+          <path d="M12 10.5V4.8"/>
+          <path d="M9.6 7.2 12 4.8l2.4 2.4"/>
+          <path d="M8.5 16.5h7"/>
+        </svg>
+      </div>
+    </div>
+    <h1 class="wordmark">Ballot<span class="dot">Match</span></h1>
+    <div class="oneliner">Swipe 13 real local issues. Meet the candidates who actually agree with you.</div>
+    <button class="cta" onclick="startSwiping()">Start Swiping</button>
+    <div class="microline">Olathe · Nov 3 2026 · Nonpartisan</div>
+  </section>
+
+  <!-- ============ SWIPE ============ -->
+  <section class="screen" id="scr-swipe">
+    <div class="topbar">
+      <div class="brand">Ballot<span>Match</span></div>
+      <div class="counter" id="counter">1 OF 13</div>
+    </div>
+    <div class="ptrack"><div class="pfill" id="pbar"></div></div>
+    <div class="deck" id="deck"></div>
+    <div class="controls">
+      <button class="ctl no" onclick="answer(-1)">✕</button>
+      <button class="ctl skip" onclick="answer(0)">↷</button>
+      <button class="ctl yes" onclick="answer(1)">✓</button>
+    </div>
+    <div class="ctl-labels"><span>DISAGREE</span><span>SKIP</span><span>AGREE</span></div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="screen" id="scr-results">
+    <div class="r-head">
+      <h2>Your <span class="gold">Ballot,</span><br>Decoded.</h2>
+      <div class="sub" id="results-sub"></div>
+      <div class="precinct">127th &amp; Black Bob · KS-3 · House 49 · JoCo Dist 5</div>
+    </div>
+    <div id="results-list"></div>
+    <div class="foot">
+      <button class="cta" style="max-width:none;width:100%" onclick="shareResults()">Share My Results</button>
+      <button class="cta glassbtn" style="max-width:none;width:100%;margin-top:12px" onclick="toggleSources()">Where This Comes From</button>
+      <div class="glass race" id="sources" style="display:none">
+        <div class="race-top"><span class="race-name">The Receipts</span></div>
+        <div class="src"><div class="mark2">🗺️</div><div><div class="s-name">Johnson County GIS + U.S. Census Geocoder</div><div class="s-why">Your districts pulled from the county's own map servers, cross-checked against the federal geocoder. Both agree.</div></div></div>
+        <div class="src"><div class="mark2">🗳️</div><div><div class="s-name">Ballotpedia + JoCo Election Office</div><div class="s-why">Every race and name cross-checked against the official filing lists.</div></div></div>
+        <div class="src"><div class="mark2">📰</div><div><div class="s-name">Johnson County Post · KCUR 89.3 · Kansas Reflector</div><div class="s-why">The local newsrooms that broke the plate-camera scandal, the data-center fights, and the property-tax collapse.</div></div></div>
+        <div class="src"><div class="mark2">📸</div><div><div class="s-name">Surveillance registries &amp; vendor transparency data</div><div class="s-why">Camera counts and vendors (Flock, Genetec, Motorola, Axon) from public transparency portals.</div></div></div>
+        <div class="src"><div class="mark2">⚖️</div><div><div class="s-name">Voting records &amp; campaign statements</div><div class="s-why">Every reason is tagged <span class="tag doc">ON RECORD</span> or <span class="tag lean">PARTY LEAN</span> so you know how solid the evidence is.</div></div></div>
+      </div>
+      <button class="cta glassbtn" style="max-width:none;width:100%;margin-top:12px" onclick="location.reload()">Swipe Again</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   BALLOTMATCH v0.7 "Tuxedo / Deep Dossier" — Olathe KS 66062 — Nov 3, 2026
+   No-glow readability pass + tap-through source links on every card.
+   ===================================================================== */
+
+const QUESTIONS = [
+  {key:'cameras', cat:'Surveillance', file:'01',
+   fact:'Your neighborhood has <b>~69 license-plate cameras</b> run by Olathe PD &amp; the JoCo Sheriff — Flock, Genetec &amp; Motorola units. Kansas law sets <b>no limit</b> on how long they keep your data — and nothing stops it being shared with federal agencies. A Lenexa officer ran one critic\'s plate <b>~150 times</b>.',
+   stmt:'Keep the cameras — they solve more crime than they cost in privacy.',
+   links:[
+     {t:'The Lenexa story · KCUR', u:'https://www.kcur.org/news/2026-06-29/automated-license-plate-readers-alpr-kansas-city-lenexa-weston-police'},
+     {t:'What a Flock camera is', u:'https://www.flocksafety.com/'},
+     {t:'Olathe\'s cameras · registry', u:'https://mytownview.com/kansas/johnson/olathe/community/surveillance'},
+   ]},
+  {key:'dataCenters', cat:'Land & Power', file:'02',
+   fact:'The $3.1B De Soto data center <b>more than doubled in size</b> — after it was approved. In Gardner, the neighbors closest to a proposed 300-acre server farm <b>can\'t even vote on it</b> — they live just outside city limits.',
+   stmt:'Pause new data-center approvals until there are real rules on noise, water and power.',
+   links:[
+     {t:'De Soto complaints · KCUR', u:'https://www.kcur.org/housing-development-section/2026-07-09/de-soto-data-center-complaints-beale-infrastructure'},
+     {t:'Gardner fight · JoCo Post', u:'https://johnsoncountypost.com/2026/05/04/gardner-proposed-data-center-285630/'},
+   ]},
+  {key:'propTaxCap', cat:'Your Wallet', file:'03',
+   fact:'Your home\'s appraisal jumped <b>~6% again</b> this year. A 3% cap passed the Kansas Senate — then <b>died in the House</b>, and the backup bill was vetoed. Homeowners got nothing. The people who\'ll decide round two are on this ballot.',
+   stmt:'Cap how much my home\'s taxable value can rise each year (about 3%).',
+   links:[
+     {t:'Cap dies in House · KWCH', u:'https://www.kwch.com/2026/03/13/kansas-house-fails-advance-property-tax-cap-amendment/'},
+     {t:'Your 6% jump · JoCo Post', u:'https://johnsoncountypost.com/2026/03/06/johnson-county-home-appraisals-inrease-2026-281172/'},
+   ]},
+  {key:'ice', cat:'Immigration', file:'04',
+   fact:'In February, an Olathe officer <b>broke his own department\'s policy</b> by calling ICE during a routine I-35 traffic stop. The 21-year-old driver was <b>deported within weeks</b>. The chief confirmed the violation; the discipline was never disclosed.',
+   stmt:'Local police should stay out of federal immigration enforcement during routine stops.',
+   links:[
+     {t:'The traffic stop · JoCo Post', u:'https://johnsoncountypost.com/2026/06/04/olathe-ice-traffic-stop-287797/'},
+   ]},
+  {key:'sped', cat:'Schools', file:'05',
+   fact:'Your own school district is preparing to <b>sue the state of Kansas</b>. The state has shorted its own special-ed funding law <b>every year since 2011</b> — four JoCo districts pulled <b>$119 million</b> out of classrooms last year to cover the gap.',
+   stmt:'The school districts are right to sue the state over special-ed funding.',
+   links:[
+     {t:'The lawsuit coalition · JoCo Post', u:'https://johnsoncountypost.com/2026/05/20/sped-funding-lawsuit-286874/'},
+   ]},
+  {key:'chiefs', cat:'Big Money', file:'06',
+   fact:'Kansas approved <b>$1.8 BILLION</b> in bonds to lure the Chiefs — the same year it added just <b>$6M</b> of the ~$225M schools say special ed needs. Fans call it the biggest win in state history. Critics call it a wealth transfer to billionaires.',
+   stmt:'The Chiefs stadium deal was worth it.',
+   links:[
+     {t:'The $1.8B deal · The Beacon', u:'https://thebeaconnews.org/stories/2025/12/22/chiefs-stadium-kansas-star-bonds/'},
+   ]},
+  {key:'abortion', cat:'Rights', file:'07',
+   fact:'Kansans already settled this at the ballot box — <b>59% to 41%</b> in 2022. So the fight moved: to the courts, to clinic rules, and to <b>how Supreme Court justices get picked</b>. The law didn\'t change. The battlefield did.',
+   stmt:'Abortion should stay legal in Kansas the way it is now.',
+   links:[
+     {t:'The court fight · Lawrence Times', u:'https://lawrencekstimes.com/2026/07/24/ks-judicial-selection-vote/'},
+   ]},
+  {key:'medicaid', cat:'Health', file:'08',
+   fact:'About <b>3 in 4 Kansans</b> want Medicaid expansion. It\'s been blocked in Topeka for a <b>decade</b> — and the House Speaker who kept it off the floor is on your ballot right now… running for Insurance Commissioner.',
+   stmt:'Kansas should expand Medicaid.',
+   links:[
+     {t:'3 in 4 Kansans · KWCH', u:'https://www.kwch.com/2025/11/12/survey-says-nearly-three-quarters-kansans-want-medicaid-expansion/'},
+   ]},
+  {key:'apartments', cat:'Growth', file:'09',
+   fact:'"Does Olathe have <b>too many apartments</b>?" was a literal debate question at the last city council forum. One side sees traffic and strained schools. The other says blocking housing is exactly why your kids can\'t afford to live here.',
+   stmt:'Olathe has enough apartments — slow down approving new complexes.',
+   links:[
+     {t:'The council debate · JoCo Post', u:'https://johnsoncountypost.com/2025/10/16/olathe-city-council-forum-recap-270865/'},
+   ]},
+  {key:'weed', cat:'Freedom', file:'10',
+   fact:'Kansas is the region\'s <b>last full-prohibition state</b> — not even medical. Legalization bills were filed in 2026 and leadership <b>never let them get a vote</b>. Meanwhile Missouri dispensaries mail thank-you cards to the Kansas line.',
+   stmt:'Kansas should legalize marijuana — at least for medical use.',
+   links:[
+     {t:'Where the bills died · This is Topeka', u:'https://thisistopeka.com/2026/03/where-things-stand-with-legal-weed-in-kansas/'},
+   ]},
+  {key:'groceryTax', cat:'Your Wallet', file:'11',
+   fact:'Remember when Kansas "ended the food tax"? <b>Your grocery receipt didn\'t get the memo</b> — cities and counties still charge local sales tax on food. The state\'s share hit zero. The local share never left.',
+   stmt:'Cities and counties should drop their local sales tax on groceries too.',
+   links:[
+     {t:'Local tax stayed · KWCH', u:'https://www.kwch.com/2025/01/03/state-sales-tax-groceries-eliminated-local-taxes-remain/'},
+   ]},
+  {key:'grid', cat:'Land & Power', file:'12',
+   fact:'Kansas regulators quietly passed a first-of-its-kind rule: giant power users (75+ megawatts) must sign <b>12-year contracts</b> so YOUR Evergy bill doesn\'t subsidize their power lines. Some candidates want to go further. Some want it gone.',
+   stmt:'Data centers and giant power users should pay the full cost of the grid upgrades they cause.',
+   links:[
+     {t:'The new rule · Kansas Reflector', u:'https://kansasreflector.com/2025/11/06/new-kansas-rules-set-guidelines-for-data-centers-big-power-users-to-protect-smaller-customers/'},
+   ]},
+  {key:'citizenship', cat:'On Your Ballot', file:'13',
+   fact:'One amendment <b>is literally on your Nov 3 ballot</b>: changing "every citizen may vote" to "<b>only</b> citizens may vote." Noncitizen voting is already illegal — and here\'s the twist: it passed the legislature <b>90-28</b> with many Democrats voting yes, including Holscher and Sykes.',
+   stmt:'Vote YES — the constitution should say only U.S. citizens can vote.',
+   links:[
+     {t:'The amendment explained', u:'https://en.wikipedia.org/wiki/2026_Kansas_Citizenship_Voting_Requirement_Amendment'},
+   ]},
+];
+
+const RACES = [
+  {race:'Governor of Kansas', pending:'Frontrunners shown — primary finalizes tonight', candidates:[
+    {name:'Ty Masterson', party:'Republican · Senate President · Trump-endorsed', init:'TM',
+     fact:'Personally introduced the 25-foot "buffer zone" bill protecting federal ICE officers from being approached or filmed up close.',
+     pos:{
+      propTaxCap:[1,'doc','his Senate passed the 3% cap 30-10; calls property tax "the number one crisis"'],
+      dataCenters:[-1,'doc','opposes a pause — pro-development, cites the property-tax base'],
+      abortion:[-1,'doc','wants more restrictions: "abortion is an 80-20 issue"'],
+      medicaid:[-1,'doc','"Medicaid expansion didn\'t save any rural hospitals"'],
+      chiefs:[1,'doc','"It is a very good deal… not a single taxpayer liable"'],
+      weed:[-1,'doc','"I certainly wouldn\'t push for it"'],
+      ice:[-1,'doc','introduced SB 452 protecting federal immigration officers'],
+      citizenship:[1,'doc','voted YES on putting the amendment on your ballot'],
+      sped:[-1,'doc','"money is not solving the problem in our K-12 system"'],
+    }},
+    {name:'Cindy Holscher', party:'Democrat · State Senator, Overland Park', init:'CH',
+     fact:'The ONLY governor candidate calling for a statewide data-center moratorium — and she voted FOR the Chiefs deal before turning against it.',
+     pos:{
+      dataCenters:[1,'doc','wants a "moratorium on new giant corporate data centers" — alone in the field'],
+      propTaxCap:[-1,'doc','voted against the 3% cap — says it shifts the burden "to car owners"; wants a rate cut instead'],
+      abortion:[1,'doc','"I would veto" new restrictions'],
+      medicaid:[1,'doc','helped pass the 2017 expansion bill; committed again'],
+      chiefs:[-1,'doc','now calls it "a giveaway to billionaires" — after voting for it (she reversed)'],
+      weed:[1,'doc','backs full legalization — projects ~$255M/yr for schools'],
+      groceryTax:[1,'doc','pledges to finish eliminating food sales tax'],
+      sped:[1,'doc','"Fully funding special education" is on her platform'],
+      ice:[1,'doc','offered the amendment to soften the ICE buffer-zone bill (rejected 8-30)'],
+      citizenship:[1,'doc','surprise: she voted YES on the amendment'],
+    }},
+  ]},
+  {race:'U.S. Senate', pending:'Dem pick tonight — Hamilton favored', candidates:[
+    {name:'Roger Marshall', party:'Republican · Incumbent · OB-GYN', init:'RM',
+     fact:'A sitting GOP senator publicly railing against AI data centers — says his constituents are "on fire" against them.',
+     pos:{
+      dataCenters:[1,'doc','"Several dozen counties have placed moratoriums. I certainly support their moratoriums"'],
+      abortion:[-1,'doc','one of the Senate\'s strongest anti-abortion voices'],
+      medicaid:[-1,'doc','pushed health savings accounts instead of extending subsidies'],
+      ice:[-1,'doc','hardline border platform'],
+      grid:[1,'lean','"I certainly don\'t want it to drive up other people\'s electricity costs"'],
+      citizenship:[1,'lean','backs federal proof-of-citizenship push'],
+      propTaxCap:[1,'lean','runs on cutting taxes'],
+    }},
+    {name:'Adam Hamilton', party:'Democrat · Pastor, Church of the Resurrection', init:'AH',
+     fact:'Raised $3.6M in his first two months — a megachurch pastor running openly pro-choice.',
+     pos:{
+      grid:[1,'doc','data centers "should pay their own way" — not "a higher bill for the family next door"'],
+      abortion:[1,'doc','platform is explicitly pro-choice'],
+      medicaid:[1,'doc','pledges to reverse federal healthcare cuts'],
+      dataCenters:[0,'doc','says the local community should decide — no blanket pause'],
+      sped:[1,'lean','public-education funding message'],
+      groceryTax:[1,'lean','affordability platform'],
+    }},
+  ]},
+  {race:'U.S. House — Kansas 3rd', pending:'GOP pick tonight', candidates:[
+    {name:'Sharice Davids', party:'Democrat · Incumbent since 2019', init:'SD',
+     fact:'Former MMA fighter (1-1 pro record) and the first Native American woman elected to Congress.',
+     pos:{
+      grid:[1,'doc','"No data center should move forward if it raises electricity costs for families"'],
+      medicaid:[1,'doc','supports expansion'],
+      abortion:[1,'doc','long abortion-rights record'],
+      ice:[0,'doc','opposes raids but says "thoughtful immigration enforcement is necessary" — angers both flanks'],
+      dataCenters:[0,'doc','responsible growth, no pause — her red line is your electric bill'],
+      sped:[1,'lean','education-funding ally'],
+    }},
+    {name:'Eric Jenkins', party:'Republican · Ret. Army Colonel, ex-Shawnee council', init:'EJ',
+     fact:'Raised ~$15K against Davids\' $3.5M — a 233-to-1 money gap.',
+     pos:{
+      ice:[-1,'doc','wants to defund cities that obstruct federal immigration enforcement'],
+      medicaid:[-1,'doc','opposes "socialized medicine"'],
+      abortion:[-1,'lean','social-conservative record on council'],
+      propTaxCap:[1,'lean','anti-tax platform'],
+      citizenship:[1,'lean','GOP backs the amendment'],
+    }},
+  ]},
+  {race:'Kansas Attorney General', candidates:[
+    {name:'Kris Kobach', party:'Republican · Incumbent', init:'KK',
+     fact:'Once held in contempt of federal court and ordered by a judge to take 6 hours of remedial legal education.',
+     pos:{
+      ice:[-1,'doc','championed the law letting officers transfer people to ICE after arrests'],
+      citizenship:[1,'doc','proof-of-citizenship voting rules are his life\'s work'],
+      abortion:[-1,'doc','career defending abortion restrictions'],
+      cameras:[1,'lean','law-and-order platform; silent on the Wichita Flock lawsuit so far'],
+      medicaid:[-1,'lean','longtime expansion opponent'],
+    }},
+    {name:'Chris Mann', party:'Democrat · Attorney & former cop · Lost 2022 by 1.6%', init:'CM',
+     fact:'A drunk driver hit him during a traffic stop at age 25, ending his police career — he later chaired MADD\'s national board.',
+     pos:{
+      abortion:[1,'doc','endorsed by Reproductive Freedom for All'],
+      cameras:[0,'doc','law-and-order Democrat — no camera stance on record'],
+      medicaid:[1,'lean','Dem platform'],
+      ice:[1,'lean','criticized enforcement overreach'],
+    }},
+  ]},
+  {race:'Kansas Insurance Commissioner', candidates:[
+    {name:'Dan Hawkins', party:'Republican · Kansas House Speaker', init:'DH',
+     fact:'Running to regulate the insurance industry while taking commissions from six insurance companies. Campaign banner: "PRO-LIFE. PRO-GUN. PRO-TRUMP."',
+     pos:{
+      chiefs:[1,'doc','named supporter of the STAR-bond stadium deal'],
+      medicaid:[-1,'doc','"staunch opponent" — personally kept expansion off the House floor'],
+      abortion:[-1,'doc','runs on it: "PRO-LIFE" is the first word of his banner'],
+      weed:[-1,'doc','as Speaker, kept the 2026 legalization bills bottled up'],
+      propTaxCap:[1,'lean','his House GOP advanced the cap before it died on the floor'],
+      citizenship:[1,'lean','House Republicans voted 87-0 for the amendment'],
+    }},
+    {name:'Dinah Sykes', party:'Democrat · Senate Minority Leader, Lenexa · ex-Republican', init:'DS',
+     fact:'Elected as a Republican, switched parties in 2018 — and pledges "not a single dime from the insurance industry."',
+     pos:{
+      propTaxCap:[-1,'doc','called the cap "a false narrative" that won\'t lower your bill'],
+      medicaid:[1,'doc','longtime expansion champion'],
+      citizenship:[1,'doc','surprise: voted YES on the amendment'],
+      abortion:[1,'lean','Dem caucus leader'],
+      sped:[1,'lean','school-funding advocate'],
+    }},
+  ]},
+  {race:'Kansas House — District 49 · your district', candidates:[
+    {name:'Nikki McDonald', party:'Democrat · Incumbent · former Olathe teacher', init:'NM',
+     fact:'A 1st-grade teacher appointed to the seat in 2023, then held it by just 148 votes — one of the closest races in the county.',
+     pos:{
+      sped:[1,'doc','sits on the K-12 Education Budget committee; school funding is her core issue'],
+      groceryTax:[1,'doc','led elimination of sales tax on hygiene products — affordability record'],
+      medicaid:[1,'lean','Dem platform'],
+      abortion:[1,'lean','Dem platform'],
+      dataCenters:[1,'lean','JoCo Dems back guardrails and local control'],
+    }},
+    {name:'Tricia Sinclair', party:'Republican · Challenger · accounting professor', init:'TS', lowInfo:true,
+     fact:'An accounting professor running against a schoolteacher — her plank #1 is "Cap Skyrocketing Property Taxes."',
+     pos:{
+      propTaxCap:[1,'doc','"Cap Skyrocketing Property Taxes" is literally plank #1 on her website'],
+      sped:[1,'doc','"Fully Fund Our Schools" is on her platform'],
+      abortion:[-1,'lean','GOP platform'],
+      medicaid:[-1,'lean','GOP platform'],
+      citizenship:[1,'lean','GOP platform'],
+    }},
+  ]},
+  {race:'JoCo Commission Chair', pending:'Top 2 tonight — Kelly & Crnkovich favored', candidates:[
+    {name:'Mike Kelly', party:'Nonpartisan · Incumbent Chair · Climate Action KC', init:'MK',
+     fact:'On data centers: "A moratorium without a plan isn\'t a plan. It\'s pandering."',
+     pos:{
+      dataCenters:[-1,'doc','"A moratorium is a tool of political convenience — it\'s not leadership"'],
+      ice:[1,'doc','"It is not our job to conduct Federal immigration enforcement"'],
+      propTaxCap:[0,'doc','points to ~9% county rate cuts since 2018 instead of a cap'],
+      apartments:[-1,'doc','backs hotel-to-shelter conversions and housing on public land'],
+      grid:[1,'lean','wants closed-loop water and community-benefit agreements from data centers'],
+    }},
+    {name:'Karen Crnkovich', party:'Nonpartisan · Olathe HVAC business owner', init:'KC',
+     fact:'Runs a commercial HVAC/plumbing company and a nonprofit that fixes broken furnaces for struggling homeowners.',
+     pos:{
+      dataCenters:[1,'doc','"I support a temporary moratorium… until Johnson County has a comprehensive policy"'],
+      apartments:[1,'doc','says apartments trap people in rentals instead of building equity'],
+      propTaxCap:[1,'doc','"Absolutely, yes" to cutting the rate enough to offset valuations'],
+      ice:[-1,'lean','"support our law enforcement professionals" — leans cooperation, dodged specifics'],
+    }},
+  ]},
+  {race:'JoCo Commission — District 5 · your district', candidates:[
+    {name:'Michael Ashcraft', party:'Nonpartisan · 4-term Incumbent, Olathe', init:'MA',
+     fact:'The commission\'s lone NO vote on the 2026 budget AND the public-safety sales tax — but voted YES on 55 new license-plate cameras.',
+     pos:{
+      propTaxCap:[1,'doc','lone NO vote (6-1) on the budget behind a 6.5% property-tax increase'],
+      cameras:[1,'doc','voted to approve the sheriff\'s 55-camera license-plate-reader buildout'],
+      chiefs:[-1,'lean','"we can\'t tax ourselves into prosperity" — skeptic of big public spends'],
+    }},
+    {name:'Greg Mitchell', party:'Nonpartisan · Challenger · hospital supply-chain exec', init:'GM', lowInfo:true,
+     fact:'Sat on the WaterOne board — direct water-utility experience — but hasn\'t said a word about data centers anywhere we could find.',
+     pos:{}},
+  ]},
+];
+
+const AMENDMENT = {
+  race:'Amendment — Citizen-Only Voting',
+  yesText:'You agreed — you\'d likely vote <b>YES</b> on changing the constitution to say only U.S. citizens may vote.',
+  noText:'You disagreed — you\'d likely vote <b>NO</b>. Noncitizen voting is already illegal; opponents call the change symbolic.',
+  skipText:'You skipped this one. It IS on your ballot — worth 60 seconds of reading before Nov 3.',
+};
+
+let answers = {}; let qIndex = 0;
+
+function startSwiping(){ show('scr-swipe'); renderCard(); }
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function toggleSources(){
+  const s=document.getElementById('sources');
+  s.style.display = s.style.display==='none' ? 'block' : 'none';
+}
+
+/* ---------- share ---------- */
+function shareApp(){
+  doShare('BallotMatch', 'BallotMatch — swipe on the real issues in Olathe/JoCo and see exactly who on the Nov 3 ballot matches you (and why). No parties, just receipts.');
+}
+function shareResults(){
+  let lines = ['My BallotMatch results (Olathe KS · Nov 3, 2026):'];
+  for(const race of RACES){
+    const s = race.candidates.map(c=>({c, s:scoreCandidate(c)})).sort((a,b)=>(b.s.pct??-1)-(a.s.pct??-1))[0];
+    if(s.s.pct!==null && s.s.possible>=1.2) lines.push(race.race+': '+s.c.name+' ('+s.s.pct+'%)');
+  }
+  lines.push('Swipe it yourself — no parties, just receipts.');
+  doShare('My BallotMatch results', lines.join('\n'));
+}
+function doShare(title, text){
+  const url = location.protocol.startsWith('http') ? location.href : undefined;
+  if(navigator.share){
+    navigator.share(url? {title, text, url} : {title, text}).catch(()=>{});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(text + (url? '\n'+url : '')).then(()=>toast('Copied — paste it to your family ✓'));
+  } else { toast('Send the file — it opens in any browser'); }
+}
+
+/* ---------- cards ---------- */
+function renderCard(){
+  const deck = document.getElementById('deck');
+  deck.innerHTML = '';
+  if(qIndex >= QUESTIONS.length){ showResults(); return; }
+  document.getElementById('counter').textContent = (qIndex+1)+' OF '+QUESTIONS.length;
+  document.getElementById('pbar').style.width = (qIndex/QUESTIONS.length*100)+'%';
+  if(qIndex+1 < QUESTIONS.length){
+    const under = buildCard(QUESTIONS[qIndex+1]);
+    under.style.transform='scale(.955) translateY(10px)'; under.style.opacity='.45';
+    deck.appendChild(under);
+  }
+  const card = buildCard(QUESTIONS[qIndex]);
+  deck.appendChild(card);
+  attachDrag(card);
+}
+function buildCard(q){
+  const el = document.createElement('div');
+  el.className='qcard';
+  el.innerHTML = `
+    <div class="filehead"><span class="fileno">Nº ${q.file} / 13</span><span class="filecat">${q.cat}</span></div>
+    <div class="dyk"><div class="lbl">Did you know</div><div class="fact serif">${q.fact}</div>
+      ${q.links? `<div class="srcrow">${q.links.map(l=>`<a class="srclink" href="${l.u}" target="_blank" rel="noopener" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">${l.t} <span class="arr">↗</span></a>`).join('')}</div>` : ''}
+    </div>
+    <div class="qdiv"></div>
+    <div class="ask"><div class="lbl">Your call</div><div class="stmt">${q.stmt}</div></div>
+    <div class="cardfoot"><span>← Disagree</span><span>Agree →</span></div>
+    <div class="stamp yes">Agree</div>
+    <div class="stamp no">Nope</div>`;
+  return el;
+}
+function attachDrag(card){
+  let startX=0, startY=0, dx=0, dy=0, dragging=false;
+  const down = e=>{ dragging=true; card.classList.add('dragging');
+    const p = e.touches? e.touches[0] : e; startX=p.clientX; startY=p.clientY; };
+  const move = e=>{
+    if(!dragging) return;
+    const p = e.touches? e.touches[0] : e;
+    dx=p.clientX-startX; dy=p.clientY-startY;
+    card.style.transform=`translate(${dx}px,${dy*0.4}px) rotate(${dx/18}deg)`;
+    card.querySelector('.stamp.yes').style.opacity = Math.min(dx/80,1);
+    card.querySelector('.stamp.no').style.opacity = Math.min(-dx/80,1);
+    if(e.cancelable) e.preventDefault();
+  };
+  const up = ()=>{
+    if(!dragging) return; dragging=false; card.classList.remove('dragging');
+    if(dx>110){ flyOut(card, 1); }
+    else if(dx<-110){ flyOut(card, -1); }
+    else { card.classList.add('snap'); card.style.transform='';
+           card.querySelector('.stamp.yes').style.opacity=0;
+           card.querySelector('.stamp.no').style.opacity=0;
+           setTimeout(()=>card.classList.remove('snap'),300); }
+    dx=0; dy=0;
+  };
+  card.addEventListener('mousedown',down); card.addEventListener('touchstart',down,{passive:true});
+  window.addEventListener('mousemove',move); window.addEventListener('touchmove',move,{passive:false});
+  window.addEventListener('mouseup',up); window.addEventListener('touchend',up);
+}
+function flyOut(card, dir){
+  card.style.transition='transform .45s ease, opacity .45s ease';
+  card.style.transform=`translate(${dir*560}px,-40px) rotate(${dir*26}deg)`;
+  card.style.opacity='0';
+  setTimeout(()=>record(dir), 260);
+}
+function answer(val){
+  const card = document.querySelector('#deck .qcard:last-child');
+  if(!card) return;
+  if(val===0){ card.style.transition='transform .35s ease, opacity .35s'; card.style.transform='translateY(-520px)'; card.style.opacity='0'; setTimeout(()=>record(0),220); }
+  else flyOut(card,val);
+}
+function record(val){ answers[QUESTIONS[qIndex].key]=val; qIndex++; renderCard(); }
+
+/* ---------- matching ---------- */
+function scoreCandidate(cand){
+  let score=0, possible=0, agrees=[], differs=[];
+  for(const q of QUESTIONS){
+    const user = answers[q.key];
+    const p = cand.pos[q.key];
+    if(user===undefined || user===0 || !p) continue;
+    const [val, wtype, why] = p;
+    if(val===0) continue;
+    const w = wtype==='doc' ? 1.0 : 0.55;
+    score += user*val*w; possible += w;
+    const entry = {q, val, wtype, why, aligned: user*val>0};
+    (entry.aligned? agrees: differs).push(entry);
+  }
+  const pct = possible>0 ? Math.round(((score/possible)+1)/2*100) : null;
+  return {pct, possible, agrees, differs};
+}
+function showResults(){
+  document.getElementById('pbar').style.width='100%';
+  show('scr-results');
+  const answered = Object.values(answers).filter(v=>v!==0).length;
+  document.getElementById('results-sub').textContent =
+    'Based on your '+answered+' calls, here\'s who actually agrees with you — with the evidence.';
+  const list = document.getElementById('results-list');
+  list.innerHTML='';
+
+  for(const race of RACES){
+    const scored = race.candidates.map(c=>({c, s:scoreCandidate(c)})).sort((a,b)=>(b.s.pct??-1)-(a.s.pct??-1));
+    const top = scored[0];
+    const el = document.createElement('div');
+    el.className='glass race';
+    let inner = `<div class="race-top"><span class="race-name">${race.race}</span>${race.pending?`<span class="badge pend">⏳ ${race.pending}</span>`:''}</div>`;
+
+    if(top.s.pct===null || top.s.possible<1.2){
+      inner += `<div class="lowinfo">Not enough public record exists on <b>${race.candidates.map(c=>c.name).join('</b> and <b>')}</b> to make an honest match — and we'd rather tell you that than guess. Watch this race.</div>`;
+    } else {
+      inner += `
+      <div class="mrow">
+        <div class="mono">${top.c.init}</div>
+        <div><div class="mname serif">${top.c.name}</div><div class="mparty">${top.c.party}</div></div>
+        <div class="mpct"><div class="n">${top.s.pct}%</div><div class="l">MATCH</div></div>
+      </div>
+      <div class="mbar"><div class="fill" style="width:${top.s.pct}%"></div></div>
+      <button class="whybtn" onclick="this.nextElementSibling.classList.toggle('open')">Why — Show the Receipts</button>
+      <div class="why">`;
+      const agrees = top.s.agrees.sort((a,b)=>(b.wtype==='doc')-(a.wtype==='doc')).slice(0,4);
+      for(const a of agrees){
+        inner += `<div class="wi"><span class="ico" style="color:var(--green)">✓</span><span>You ${answers[a.q.key]>0?'agreed':'disagreed'} on <b>${shortStmt(a.q)}</b> — ${a.why} <span class="tag ${a.wtype}">${a.wtype==='doc'?'ON RECORD':'PARTY LEAN'}</span></span></div>`;
+      }
+      for(const d of top.s.differs.slice(0,2)){
+        inner += `<div class="wi"><span class="ico" style="color:var(--red)">✕</span><span><b>Where you split:</b> ${shortStmt(d.q)} — ${d.why} <span class="tag ${d.wtype}">${d.wtype==='doc'?'ON RECORD':'PARTY LEAN'}</span></span></div>`;
+      }
+      if(top.c.fact){
+        inner += `<div class="wi"><span class="ico">★</span><span><b>One thing to know:</b> ${top.c.fact}</span></div>`;
+      }
+      const runner = scored[1];
+      if(runner && runner.s.pct!==null){
+        inner += `<div class="wnote">Runner-up: ${runner.c.name} — ${runner.s.pct}%.${runner.c.lowInfo?' (Thin public record — mostly party-based.)':''}</div>`;
+      }
+      if(top.c.lowInfo){
+        inner += `<div class="wnote">⚠ Thin public record on ${top.c.name} — this match leans on party platform more than personal record.</div>`;
+      }
+      inner += `</div>`;
+    }
+    el.innerHTML = inner;
+    list.appendChild(el);
+  }
+
+  const am = document.createElement('div');
+  am.className='glass race';
+  const v = answers['citizenship'];
+  am.innerHTML = `<div class="race-top"><span class="race-name">${AMENDMENT.race}</span><span class="badge ballot">On your ballot</span></div>
+    <div style="font-size:13.5px;line-height:1.6;margin-top:12px;color:#d4d1da">${v>0?AMENDMENT.yesText:(v<0?AMENDMENT.noText:AMENDMENT.skipText)}</div>`;
+  list.appendChild(am);
+
+  const m = document.createElement('div');
+  m.className='glass race';
+  m.innerHTML = `<div class="race-top"><span class="race-name">How the math works</span></div>
+    <div style="font-size:12px;line-height:1.7;margin-top:10px;color:var(--dim)">
+    Every candidate is scored on the same 13 issues you swiped. <span class="tag doc">ON RECORD</span> positions (votes, statements, news coverage) count full weight; <span class="tag lean">PARTY LEAN</span> (inferred) counts about half.
+    Match % = how often you land on the same side, weighted by evidence strength. Party is never an input — only positions. Compiled Aug 4, 2026.</div>`;
+  list.appendChild(m);
+}
+function shortStmt(q){
+  const map = {
+    dataCenters:'pausing new data centers', propTaxCap:'capping appraisal jumps',
+    cameras:'the license-plate cameras', ice:'police & ICE stops',
+    sped:'the special-ed lawsuit', chiefs:'the Chiefs stadium deal',
+    abortion:'keeping abortion legal as-is', medicaid:'Medicaid expansion',
+    apartments:'slowing apartment growth', weed:'legalizing marijuana',
+    groceryTax:'local grocery taxes', grid:'making big power users pay',
+    citizenship:'the citizen-voting amendment',
+  };
+  return map[q.key] || q.stmt;
+}
+</script>
+</body>
+</html>
